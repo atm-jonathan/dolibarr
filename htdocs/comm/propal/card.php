@@ -777,6 +777,7 @@ if (empty($reshook)) {
 						$result = $object->add_contact($user->id, 'SALESREPFOLL', 'internal');
 						if ($result < 0) {
 							$error++;
+							$langs->load("errors");
 							setEventMessages($langs->trans("ErrorFailedToAddUserAsContact"), null, 'errors');
 						}
 					}

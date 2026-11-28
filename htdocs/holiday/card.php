@@ -448,6 +448,7 @@ if (empty($reshook)) {
 				$action = '';
 			}
 		} else {
+			$langs->load("errors");
 			setEventMessages($langs->trans("ErrorBadStatus"), null, 'errors');
 			$action = '';
 		}
@@ -466,6 +467,7 @@ if (empty($reshook)) {
 			$result = $object->delete($user);
 		} else {
 			$error++;
+			$langs->load("errors");
 			setEventMessages($langs->trans('BadStatusOfObject'), null, 'errors');
 			$action = '';
 		}
@@ -860,6 +862,7 @@ if (empty($reshook)) {
 			$result = $object->update($user);
 			if ($result < 0) {
 				$error++;
+				$langs->load("errors");
 				setEventMessages($langs->trans('ErrorBackToDraft').' '.$object->error, $object->errors, 'errors');
 			}
 		}
