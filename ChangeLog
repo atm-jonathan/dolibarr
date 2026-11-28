@@ -17,7 +17,6 @@ NEW: Subtotals: duplicate a block of lines on proposals, orders, invoices and te
 NEW: Subtotals: option to also delete the lines under a title line on proposals, orders and invoices
 NEW: Unify all per-object extrafields admin pages into a single secured page (htdocs/admin/extrafields.php), replacing ~79 near-identical wrapper pages with one whitelist-controlled controller
 NEW: ODT document templates for booths and conferences, delivery receipts, donations, evaluations, expense reports, interventions, inventories, knowledge records, leave requests, loans, members, partnerships, receptions, salaries, stock transfers and workstations
-NEW: The option MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME, to name the generated file with the ref only, applies to the ODT document templates of orders and proposals, not only invoices
 NEW: Opensurvey: new survey format F (form) with questions: creation from the wizard, public page to answer, results by question, answers of each respondent and CSV export (#42450, #42468, #42469, #42797)
 NEW: Website pages have now versions for each changes.
 NEW: #36186 Add PDF document model Aurore for BOM

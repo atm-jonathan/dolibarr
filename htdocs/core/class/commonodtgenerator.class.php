@@ -552,8 +552,7 @@ trait CommonOdtGenerator
 	}
 
 	/**
-	 *	Return the name of the generated file without date and extension: <ref>_<template name without template_/modele_ prefix>,
-	 *	or <ref> alone when MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME is set.
+	 *	Return the name of the generated file without date and extension: <ref>_<template name without template_/modele_ prefix>
 	 *
 	 *	@param	string	$objectref		Sanitized object ref
 	 *	@param	string	$templateName	Template file name
@@ -561,10 +560,6 @@ trait CommonOdtGenerator
 	 */
 	protected function buildOdtFileBaseName(string $objectref, string $templateName): string
 	{
-		if (getDolGlobalString('MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME')) {
-			return $objectref;
-		}
-
 		$basename = preg_replace('/\.(odt|ods)/i', '', $templateName);
 		$basename = preg_replace('/template_/i', '', $basename);
 		$basename = preg_replace('/modele_/i', '', $basename);

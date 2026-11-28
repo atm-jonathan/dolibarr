@@ -43,7 +43,9 @@ require_once DOL_DOCUMENT_ROOT.'/core/class/commonodtgenerator.class.php';
  */
 class doc_generic_invoice_odt extends ModelePDFFactures
 {
-	use CommonOdtGenerator;
+	use CommonOdtGenerator {
+		buildOdtFileBaseName as protected buildOdtFileBaseNameWithTemplateName;
+	}
 
 	/**
 	 * Dolibarr version of the loaded document
@@ -70,6 +72,22 @@ class doc_generic_invoice_odt extends ModelePDFFactures
 		$this->name = "ODT/ODS templates";
 		$this->option_modereg = 1;
 		$this->option_condreg = 1;
+	}
+
+	/**
+	 *	Return the ref alone when MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME is set.
+	 *
+	 *	@param	string	$objectref		Sanitized object ref
+	 *	@param	string	$templateName	Template file name
+	 *	@return	string					File base name
+	 */
+	protected function buildOdtFileBaseName(string $objectref, string $templateName): string
+	{
+		if (getDolGlobalString('MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME')) {
+			return $objectref;
+		}
+
+		return $this->buildOdtFileBaseNameWithTemplateName($objectref, $templateName);
 	}
 
 	/**

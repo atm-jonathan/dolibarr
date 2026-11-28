@@ -76,7 +76,6 @@ class CommonOdtGeneratorTest extends CommonClassTest
 			'dir_temp' => $conf->commande->dir_temp ?? null,
 			'ORDER_FREE_TEXT' => getDolGlobalString('ORDER_FREE_TEXT'),
 			'MAIN_DOC_USE_TIMING' => getDolGlobalString('MAIN_DOC_USE_TIMING'),
-			'MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME' => getDolGlobalString('MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME'),
 		];
 		$conf->commande->multidir_output = [$conf->entity => $this->workDir];
 		$conf->commande->multidir_temp = [$conf->entity => $this->workDir.'/temp'];
@@ -99,7 +98,6 @@ class CommonOdtGeneratorTest extends CommonClassTest
 		$conf->commande->dir_temp = $this->saved['dir_temp'];
 		$conf->global->ORDER_FREE_TEXT = $this->saved['ORDER_FREE_TEXT'];
 		$conf->global->MAIN_DOC_USE_TIMING = $this->saved['MAIN_DOC_USE_TIMING'];
-		$conf->global->MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME = $this->saved['MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME'];
 
 		dol_delete_dir_recursive($this->workDir);
 
@@ -162,19 +160,6 @@ class CommonOdtGeneratorTest extends CommonClassTest
 
 		$expected = 'CO01_order-'.dol_print_date(dol_now(), '%Y').'.odt';
 		$this->assertSame($expected, $this->callProtected($generator, 'buildOdtFileName', 'CO01', 'template_order.odt'));
-	}
-
-	/**
-	 * @return void
-	 */
-	public function testBuildOdtFileNameOmitsTemplateNameWhenConfigured()
-	{
-		global $db, $conf;
-
-		$conf->global->MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME = 1;
-		$generator = new doc_generic_order_odt($db);
-
-		$this->assertSame('CO01.ods', $this->callProtected($generator, 'buildOdtFileName', 'CO01', 'template_order.ods'));
 	}
 
 	/**
