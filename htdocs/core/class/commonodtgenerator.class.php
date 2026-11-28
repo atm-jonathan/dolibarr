@@ -38,15 +38,41 @@ require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
  *	write_file() runs the generation steps in a fixed order; a host class overrides only
  *	the steps that differ for its document type.
  *
- * Properties expected on the host class (declared by CommonDocGenerator):
+ * Members expected on the host class (declared by CommonDocGenerator):
  *
  * @property DoliDB $db
  * @property string $name
  * @property string $description
+ * @property int $update_main_doc_field
  * @property string $scandir
+ * @property string $type
+ * @property float $page_largeur
+ * @property float $page_hauteur
+ * @property array{0:float,1:float} $format
+ * @property float $marge_gauche
+ * @property float $marge_droite
+ * @property float $marge_haute
+ * @property float $marge_basse
+ * @property int<0,1> $option_logo
+ * @property int<0,1> $option_tva
+ * @property int<0,1> $option_modereg
+ * @property int<0,1> $option_condreg
+ * @property int<0,1> $option_multilang
+ * @property int<0,1> $option_escompte
+ * @property int<0,1> $option_credit_note
+ * @property int<0,1> $option_freetext
+ * @property int<0,1> $option_draft_watermark
  * @property Societe $emetteur
  * @property string $error
  * @property array{fullpath:string} $result
+ * @method array<string,float|string> get_substitutionarray_user(User $user, Translate $outputlangs)
+ * @method array<string,mixed> get_substitutionarray_mysoc(Societe $mysoc, Translate $outputlangs)
+ * @method array<string,mixed> get_substitutionarray_thirdparty(?Societe $object, Translate $outputlangs, string $array_key = 'company')
+ * @method array<string,mixed> get_substitutionarray_contact(Contact $object, Translate $outputlangs, string $array_key = 'object')
+ * @method array<string,mixed> get_substitutionarray_other(Translate $outputlangs)
+ * @method array<string,mixed> get_substitutionarray_object(CommonObject $object, Translate $outputlangs, string $array_key = 'object')
+ * @method array<string,mixed> get_substitutionarray_lines(CommonObjectLine $line, Translate $outputlangs, int $linenumber = 0)
+ * @method array<string,mixed> get_substitutionarray_each_var_object(CommonObject &$object, Translate $outputlangs, bool|int $recursive = 1)
  */
 trait CommonOdtGenerator
 {
@@ -54,6 +80,11 @@ trait CommonOdtGenerator
 	 * @var string	Class of the business object, instantiated when write_file() receives an id
 	 */
 	protected $odtObjectClass = '';
+
+	/**
+	 * @var string	Module whose output and temporary directories receive the documents, for example 'commande'
+	 */
+	protected $odtModule = '';
 
 	/**
 	 * @var string	Sub-directory of the doctemplates module part, used in template download links
@@ -88,7 +119,7 @@ trait CommonOdtGenerator
 	 */
 	protected function getOdtOutputDir(CommonObject $object): ?string
 	{
-		$dir = getMultidirOutput($object);
+		$dir = getMultidirOutput($object, $this->odtModule);
 
 		return (empty($dir) || strpos($dir, 'error-') === 0) ? null : $dir;
 	}
@@ -101,7 +132,7 @@ trait CommonOdtGenerator
 	 */
 	protected function getOdtTempDir(CommonObject $object): ?string
 	{
-		$dir = getMultidirTemp($object);
+		$dir = getMultidirTemp($object, $this->odtModule);
 
 		return (empty($dir) || strpos($dir, 'error-') === 0) ? null : $dir;
 	}
@@ -187,10 +218,11 @@ trait CommonOdtGenerator
 	 *	@param	DoliDB	$db				Database handler
 	 *	@param	string	$scandir		Name of the constant holding the list of template directories
 	 *	@param	string	$objectClass	Class of the business object, for example 'Commande'
+	 *	@param	string	$module			Module whose directories receive the documents, for example 'commande'
 	 *	@param	string	$templateSubdir	Sub-directory of the doctemplates module part, for example 'orders'
 	 *	@return	void
 	 */
-	protected function initOdtGenerator(DoliDB $db, string $scandir, string $objectClass, string $templateSubdir): void
+	protected function initOdtGenerator(DoliDB $db, string $scandir, string $objectClass, string $module, string $templateSubdir): void
 	{
 		global $langs, $mysoc;
 
@@ -198,6 +230,7 @@ trait CommonOdtGenerator
 
 		$this->db = $db;
 		$this->odtObjectClass = $objectClass;
+		$this->odtModule = $module;
 		$this->odtTemplateSubdir = $templateSubdir;
 		$this->name = "ODT templates";
 		$this->description = $langs->trans("DocumentModelOdt");
@@ -315,7 +348,7 @@ trait CommonOdtGenerator
 		$html = '<div id="div_'.get_class($this).'" class="hiddenx opacitylow">';
 		foreach ($listoffiles as $file) {
 			$filename = urlencode(basename($file['name']));
-			$html .= '- '.$file['name'];
+			$html .= '- '.dol_escape_htmltag($file['name']);
 			$html .= ' <a href="'.DOL_URL_ROOT.'/document.php?modulepart=doctemplates&file='.$this->odtTemplateSubdir.'/'.$filename.'">'.img_picto('', 'listlight').'</a>';
 			$html .= ' &nbsp; <a class="reposition" href="'.$_SERVER["PHP_SELF"].'?modulepart=doctemplates&keyforuploaddir='.urlencode($this->scandir).'&action=deletefile&token='.newToken().'&file='.$filename.'">'.img_picto('', 'delete').'</a>';
 			$html .= '<br>';
@@ -346,7 +379,7 @@ trait CommonOdtGenerator
 		$html .= $form->textwithpicto($texttitle, $texthelp, 1, 'help', '', 1, 3, $this->name);
 		$html .= '<div><div style="display: inline-block; min-width: 100px; vertical-align: middle;">';
 		$html .= '<textarea class="flat textareafordir" spellcheck="false" cols="60" name="value1">';
-		$html .= $odtPath;
+		$html .= dol_escape_htmltag($odtPath, 0, 1);
 		$html .= '</textarea>';
 		$html .= '</div><div style="display: inline-block; vertical-align: middle;">';
 		$html .= '<input type="submit" class="button button-edit reposition smallpaddingimp" name="modify" value="'.dolPrintHTMLForAttribute($langs->trans("Modify")).'">';
@@ -484,6 +517,7 @@ trait CommonOdtGenerator
 		}
 
 		$class = $this->odtObjectClass;
+		/** @var CommonObject $loaded */
 		$loaded = new $class($this->db);
 		$result = $loaded->fetch((int) $object);
 		if ($result < 0) {
@@ -513,6 +547,9 @@ trait CommonOdtGenerator
 		$objectref = dol_sanitizeFileName($object->ref);
 		$dir = $this->getOdtObjectDir($object, $objectref);
 		if ($dir === null) {
+			$langs->load("errors");
+			$this->error = $langs->transnoentities("ErrorModuleSetupNotComplete", $this->odtModule);
+			dol_syslog(get_class($this)."::prepareOdtOutputFile no output directory for module ".$this->odtModule, LOG_ERR);
 			return null;
 		}
 
@@ -601,18 +638,21 @@ trait CommonOdtGenerator
 		$thirdparty = (isset($object->thirdparty) && is_object($object->thirdparty)) ? $object->thirdparty : null;
 
 		$contactCode = $this->odtExternalContactCode;
-		if ($contactCode === '' || $thirdparty === null) {
+		if ($contactCode === '') {
 			return [$thirdparty, null];
 		}
 
 		$arrayidcontact = $object->getIdContact('external', $contactCode);
-		if (count($arrayidcontact) == 0) {
+		if (!is_array($arrayidcontact) || count($arrayidcontact) == 0) {
 			return [$thirdparty, null];
 		}
 
 		$object->fetch_contact($arrayidcontact[0]);
+		if (!is_object($object->contact)) {
+			return [$thirdparty, null];
+		}
 
-		if ($object->contact->socid != $thirdparty->id && getDolGlobalString('MAIN_USE_COMPANY_NAME_OF_CONTACT', '1')) {
+		if ($thirdparty !== null && $object->contact->socid != $thirdparty->id && getDolGlobalString('MAIN_USE_COMPANY_NAME_OF_CONTACT', '1')) {
 			$object->contact->fetch_thirdparty();
 			return [$object->contact->thirdparty, $object->contact];
 		}
@@ -783,6 +823,7 @@ trait CommonOdtGenerator
 
 		$linenumber = 0;
 		foreach ((is_array($object->lines) ? $object->lines : []) as $line) {
+			/** @var CommonObjectLine $line */
 			$linenumber++;
 			$tmparray = $this->get_substitutionarray_lines($line, $outputlangs, $linenumber);
 			complete_substitutions_array($tmparray, $outputlangs, $object, $line, "completesubstitutionarray_lines");

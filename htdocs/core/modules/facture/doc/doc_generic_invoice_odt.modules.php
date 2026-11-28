@@ -66,7 +66,7 @@ class doc_generic_invoice_odt extends ModelePDFFactures
 	 */
 	public function __construct($db)
 	{
-		$this->initOdtGenerator($db, 'FACTURE_ADDON_PDF_ODT_PATH', 'Facture', 'invoices');
+		$this->initOdtGenerator($db, 'FACTURE_ADDON_PDF_ODT_PATH', 'Facture', 'facture', 'invoices');
 		$this->odtFreeTextConst = 'INVOICE_FREE_TEXT';
 		$this->odtExternalContactCode = 'BILLING';
 		$this->name = "ODT/ODS templates";
@@ -129,6 +129,8 @@ class doc_generic_invoice_odt extends ModelePDFFactures
 	 */
 	protected function completeOdtSubstitutionArray(array &$substitutionArray, CommonObject $object, Translate $outputlangs): void
 	{
+		'@phan-var-force Facture $object';
+
 		$substitutionArray['object_PREVIOUS_MONTH'] = dol_print_date(dol_time_plus_duree($object->date, -1, 'm'), '%m');
 		$substitutionArray['object_MONTH'] = dol_print_date($object->date, '%m');
 		$substitutionArray['object_NEXT_MONTH'] = dol_print_date(dol_time_plus_duree($object->date, 1, 'm'), '%m');
@@ -152,6 +154,7 @@ class doc_generic_invoice_odt extends ModelePDFFactures
 		$nbProduct = 0;
 		$nbService = 0;
 		foreach ((is_array($object->lines) ? $object->lines : []) as $line) {
+			/** @var FactureLigne $line */
 			if ($line->isDepositLine()) {
 				continue;
 			}

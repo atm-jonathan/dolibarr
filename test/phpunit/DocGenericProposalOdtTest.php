@@ -77,8 +77,8 @@ class DocGenericProposalOdtTest extends CommonClassTest
 			'multidir_temp' => $conf->propal->multidir_temp ?? null,
 			'dir_output' => $conf->propal->dir_output ?? null,
 			'dir_temp' => $conf->propal->dir_temp ?? null,
-			'MAIN_PROPAL_CHOOSE_ODT_DOCUMENT' => getDolGlobalString('MAIN_PROPAL_CHOOSE_ODT_DOCUMENT'),
-			'PROPALE_ADDON_PDF_ODT_PATH' => getDolGlobalString('PROPALE_ADDON_PDF_ODT_PATH'),
+			'MAIN_PROPAL_CHOOSE_ODT_DOCUMENT' => $conf->global->MAIN_PROPAL_CHOOSE_ODT_DOCUMENT ?? null,
+			'PROPALE_ADDON_PDF_ODT_PATH' => $conf->global->PROPALE_ADDON_PDF_ODT_PATH ?? null,
 		];
 		$conf->propal->multidir_output = [$conf->entity => $this->workDir];
 		$conf->propal->multidir_temp = [$conf->entity => $this->workDir.'/temp'];
@@ -100,8 +100,13 @@ class DocGenericProposalOdtTest extends CommonClassTest
 		$conf->propal->multidir_temp = $this->saved['multidir_temp'];
 		$conf->propal->dir_output = $this->saved['dir_output'];
 		$conf->propal->dir_temp = $this->saved['dir_temp'];
-		$conf->global->MAIN_PROPAL_CHOOSE_ODT_DOCUMENT = $this->saved['MAIN_PROPAL_CHOOSE_ODT_DOCUMENT'];
-		$conf->global->PROPALE_ADDON_PDF_ODT_PATH = $this->saved['PROPALE_ADDON_PDF_ODT_PATH'];
+		foreach (['MAIN_PROPAL_CHOOSE_ODT_DOCUMENT', 'PROPALE_ADDON_PDF_ODT_PATH'] as $constant) {
+			if ($this->saved[$constant] === null) {
+				unset($conf->global->$constant);
+			} else {
+				$conf->global->$constant = $this->saved[$constant];
+			}
+		}
 
 		dol_delete_dir_recursive($this->workDir);
 
@@ -135,7 +140,9 @@ class DocGenericProposalOdtTest extends CommonClassTest
 		$proposal->thirdparty = $thirdparty;
 
 		$method = new ReflectionMethod(doc_generic_proposal_odt::class, 'getOdtExtraSubstitutionArray');
-		$method->setAccessible(true);
+		if (PHP_VERSION_ID < 80100) {
+			$method->setAccessible(true);
+		}
 		$substitution = $method->invoke(new doc_generic_proposal_odt($db), $proposal, $langs);
 
 		$this->assertSame('FR7630006000011234567890189', $substitution['company_default_bank_iban']);

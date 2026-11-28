@@ -63,12 +63,14 @@ class doc_generic_proposal_odt extends ModelePDFPropales
 	 */
 	public function __construct($db)
 	{
-		$this->initOdtGenerator($db, 'PROPALE_ADDON_PDF_ODT_PATH', 'Propal', 'proposals');
+		$this->initOdtGenerator($db, 'PROPALE_ADDON_PDF_ODT_PATH', 'Propal', 'propal', 'proposals');
 		$this->odtFreeTextConst = 'PROPOSAL_FREE_TEXT';
 		$this->odtExternalContactCode = 'CUSTOMER';
 	}
 
 	/**
+	 *	Load the extrafields of the proposal.
+	 *
 	 *	@param	CommonObject	$object		Source object
 	 *	@return	void
 	 */
@@ -89,8 +91,10 @@ class doc_generic_proposal_odt extends ModelePDFPropales
 		include_once DOL_DOCUMENT_ROOT.'/societe/class/companybankaccount.class.php';
 
 		$companybankaccount = new CompanyBankAccount($this->db);
-		// @phan-suppress-next-line PhanPluginSuspiciousParamPosition
-		$companybankaccount->fetch(0, '', $object->thirdparty->id);
+		if (is_object($object->thirdparty)) {
+			// @phan-suppress-next-line PhanPluginSuspiciousParamPosition
+			$companybankaccount->fetch(0, '', $object->thirdparty->id);
+		}
 
 		return [
 			'company_default_bank_iban' => $companybankaccount->iban,
@@ -99,7 +103,9 @@ class doc_generic_proposal_odt extends ModelePDFPropales
 	}
 
 	/**
-	 *	@return	bool	True when a default template can be chosen for each status of the proposal
+	 *	Tell whether a default template can be chosen for each status of the proposal.
+	 *
+	 *	@return	bool
 	 */
 	private function isOdtDefaultModelChoiceEnabled(): bool
 	{
@@ -107,6 +113,8 @@ class doc_generic_proposal_odt extends ModelePDFPropales
 	}
 
 	/**
+	 *	Return the hidden inputs of the default template constants, when they can be chosen.
+	 *
 	 *	@return	string	HTML
 	 */
 	protected function getOdtSetupExtraHiddenInputs(): string

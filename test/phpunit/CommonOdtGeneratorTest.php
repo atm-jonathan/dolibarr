@@ -24,6 +24,7 @@
 global $conf,$user,$langs,$db,$mysoc;
 require_once dirname(__FILE__).'/CommonClassTest.class.php';
 require_once dirname(__FILE__).'/../../htdocs/commande/class/commande.class.php';
+require_once dirname(__FILE__).'/../../htdocs/core/class/html.form.class.php';
 require_once dirname(__FILE__).'/../../htdocs/core/modules/commande/doc/doc_generic_order_odt.modules.php';
 
 if (empty($user->id)) {
@@ -74,8 +75,9 @@ class CommonOdtGeneratorTest extends CommonClassTest
 			'multidir_temp' => $conf->commande->multidir_temp ?? null,
 			'dir_output' => $conf->commande->dir_output ?? null,
 			'dir_temp' => $conf->commande->dir_temp ?? null,
-			'ORDER_FREE_TEXT' => getDolGlobalString('ORDER_FREE_TEXT'),
-			'MAIN_DOC_USE_TIMING' => getDolGlobalString('MAIN_DOC_USE_TIMING'),
+			'ORDER_FREE_TEXT' => $conf->global->ORDER_FREE_TEXT ?? null,
+			'MAIN_DOC_USE_TIMING' => $conf->global->MAIN_DOC_USE_TIMING ?? null,
+			'COMMANDE_ADDON_PDF_ODT_PATH' => $conf->global->COMMANDE_ADDON_PDF_ODT_PATH ?? null,
 		];
 		$conf->commande->multidir_output = [$conf->entity => $this->workDir];
 		$conf->commande->multidir_temp = [$conf->entity => $this->workDir.'/temp'];
@@ -96,8 +98,13 @@ class CommonOdtGeneratorTest extends CommonClassTest
 		$conf->commande->multidir_temp = $this->saved['multidir_temp'];
 		$conf->commande->dir_output = $this->saved['dir_output'];
 		$conf->commande->dir_temp = $this->saved['dir_temp'];
-		$conf->global->ORDER_FREE_TEXT = $this->saved['ORDER_FREE_TEXT'];
-		$conf->global->MAIN_DOC_USE_TIMING = $this->saved['MAIN_DOC_USE_TIMING'];
+		foreach (['ORDER_FREE_TEXT', 'MAIN_DOC_USE_TIMING', 'COMMANDE_ADDON_PDF_ODT_PATH'] as $constant) {
+			if ($this->saved[$constant] === null) {
+				unset($conf->global->$constant);
+			} else {
+				$conf->global->$constant = $this->saved[$constant];
+			}
+		}
 
 		dol_delete_dir_recursive($this->workDir);
 
@@ -115,7 +122,9 @@ class CommonOdtGeneratorTest extends CommonClassTest
 	private function callProtected(doc_generic_order_odt $generator, string $method, ...$args)
 	{
 		$reflection = new ReflectionMethod($generator, $method);
-		$reflection->setAccessible(true);
+		if (PHP_VERSION_ID < 80100) {
+			$reflection->setAccessible(true);
+		}
 
 		return $reflection->invoke($generator, ...$args);
 	}
@@ -158,8 +167,11 @@ class CommonOdtGeneratorTest extends CommonClassTest
 		$conf->global->MAIN_DOC_USE_TIMING = '%Y';
 		$generator = new doc_generic_order_odt($db);
 
-		$expected = 'CO01_order-'.dol_print_date(dol_now(), '%Y').'.odt';
-		$this->assertSame($expected, $this->callProtected($generator, 'buildOdtFileName', 'CO01', 'template_order.odt'));
+		$yearBefore = dol_print_date(dol_now(), '%Y');
+		$fileName = $this->callProtected($generator, 'buildOdtFileName', 'CO01', 'template_order.odt');
+		$yearAfter = dol_print_date(dol_now(), '%Y');
+
+		$this->assertContains($fileName, ['CO01_order-'.$yearBefore.'.odt', 'CO01_order-'.$yearAfter.'.odt']);
 	}
 
 	/**
@@ -174,6 +186,19 @@ class CommonOdtGeneratorTest extends CommonClassTest
 		$dirs = $this->callProtected($generator, 'getOdtTemplateDirs', "DOL_DATA_ROOT/doctemplates/orders, \n /tmp/models ,,");
 
 		$this->assertSame([DOL_DATA_ROOT.'/doctemplates/orders', '/tmp/models'], $dirs);
+	}
+
+	/**
+	 * @return void
+	 */
+	public function testSetupKeepsOneTemplateDirectoryPerLine()
+	{
+		global $db, $conf, $langs;
+
+		$conf->global->COMMANDE_ADDON_PDF_ODT_PATH = "/tmp/models-a\n/tmp/models-b&c";
+		$generator = new doc_generic_order_odt($db);
+
+		$this->assertStringContainsString('name="value1">/tmp/models-a'."\n".'/tmp/models-b&amp;c</textarea>', $generator->info($langs));
 	}
 
 	/**
@@ -213,7 +238,9 @@ class CommonOdtGeneratorTest extends CommonClassTest
 		$this->assertTrue($this->callProtected($generator, 'hasOdtPreSubstitutionHook'));
 
 		$property = new ReflectionProperty($generator, 'odtFreeTextConst');
-		$property->setAccessible(true);
+		if (PHP_VERSION_ID < 80100) {
+			$property->setAccessible(true);
+		}
 		$property->setValue($generator, '');
 		$this->assertFalse($this->callProtected($generator, 'hasOdtPreSubstitutionHook'));
 	}
@@ -247,16 +274,34 @@ class CommonOdtGeneratorTest extends CommonClassTest
 	/**
 	 * @return void
 	 */
+	public function testWriteFileFailsWithErrorWhenModuleHasNoOutputDir()
+	{
+		global $db, $langs, $conf;
+
+		$conf->commande->multidir_output = [];
+		$generator = new doc_generic_order_odt($db);
+
+		$this->assertSame(-1, $generator->write_file($this->getSpecimenOrder(), $langs, DOL_DOCUMENT_ROOT.'/install/doctemplates/orders/template_order.odt'));
+		$this->assertNotEmpty($generator->error);
+	}
+
+	/**
+	 * @return void
+	 */
 	public function testWriteFileFailsWhenTempDirIsNotWritable()
 	{
 		global $db, $langs, $conf;
+
+		if ($this->fakeAssertIfNotUnix(__METHOD__." uses /proc, which only exists on *nix")) {
+			return;
+		}
 
 		$conf->commande->multidir_temp = [$conf->entity => '/proc/dolibarr-phpunit-not-writable'];
 		$generator = new doc_generic_order_odt($db);
 
 		$this->assertSame(-1, $generator->write_file($this->getSpecimenOrder(), $langs, DOL_DOCUMENT_ROOT.'/install/doctemplates/orders/template_order.odt'));
 		$this->assertNotEmpty($generator->error);
-		$this->assertFileDoesNotExist($this->workDir.'/SPECIMEN_order.odt');
+		$this->assertFileNotExistsCompat($this->workDir.'/SPECIMEN_order.odt');
 	}
 
 	/**

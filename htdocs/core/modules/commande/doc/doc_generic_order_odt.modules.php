@@ -62,7 +62,7 @@ class doc_generic_order_odt extends ModelePDFCommandes
 	 */
 	public function __construct($db)
 	{
-		$this->initOdtGenerator($db, 'COMMANDE_ADDON_PDF_ODT_PATH', 'Commande', 'orders');
+		$this->initOdtGenerator($db, 'COMMANDE_ADDON_PDF_ODT_PATH', 'Commande', 'commande', 'orders');
 		$this->odtFreeTextConst = 'ORDER_FREE_TEXT';
 		$this->odtExternalContactCode = 'CUSTOMER';
 	}

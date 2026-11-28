@@ -47,7 +47,7 @@ $langs->load("main");
 class DocGenericInvoiceOdtTest extends CommonClassTest
 {
 	/**
-	 * @var string	Value of MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME before the test
+	 * @var string|null	Value of MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME before the test, null when not set
 	 */
 	private $savedOmitTemplateName;
 
@@ -58,7 +58,9 @@ class DocGenericInvoiceOdtTest extends CommonClassTest
 	{
 		parent::setUp();
 
-		$this->savedOmitTemplateName = getDolGlobalString('MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME');
+		global $conf;
+
+		$this->savedOmitTemplateName = $conf->global->MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME ?? null;
 	}
 
 	/**
@@ -68,7 +70,11 @@ class DocGenericInvoiceOdtTest extends CommonClassTest
 	{
 		global $conf;
 
-		$conf->global->MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME = $this->savedOmitTemplateName;
+		if ($this->savedOmitTemplateName === null) {
+			unset($conf->global->MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME);
+		} else {
+			$conf->global->MAIN_ODT_AS_PDF_OMIT_TEMPLATE_NAME = $this->savedOmitTemplateName;
+		}
 
 		parent::tearDown();
 	}
@@ -85,7 +91,9 @@ class DocGenericInvoiceOdtTest extends CommonClassTest
 		global $db;
 
 		$reflection = new ReflectionMethod(doc_generic_invoice_odt::class, $method);
-		$reflection->setAccessible(true);
+		if (PHP_VERSION_ID < 80100) {
+			$reflection->setAccessible(true);
+		}
 
 		return $reflection->invoke(new doc_generic_invoice_odt($db), ...$args);
 	}
