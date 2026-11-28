@@ -459,6 +459,7 @@ NEW: The MCP server uses only the APIs for all object accesses
 NEW: Thirdparty default warehouse can be set with update() and the REST API (#42001)
 NEW: Triggers know id and ref of source object when cloning (#42008)
 NEW: UI documentation: sticky summary with active section tracking (#41591)
+NEW: Trait CommonOdtGenerator to share the code of the ODT document generators, used by the ODT generators of orders, proposals and invoices
 NEW: Upgrade ACE js lib from 1.43.12 to 1.44
 NEW: Upgrade jcrop js lib to 0.9.15
 NEW: Variants: hooks on the page of the variants of a product
@@ -486,6 +487,11 @@ The following changes may create regressions for some external modules, but were
   these paths will need updating to core/note.php?element=<key>&id=X. All in-tree references (tab links, tooltip icons, list-view links) were found and updated.
 * REST API POST /contracts/{id}/lines: the field 'subprice_excl_tax' is no longer read. Despite its name, it was used as the unit price including tax.
   Clients must now send 'subprice_inc_tax' (with price_base_type 'TTC') instead, or 'subprice' (with price_base_type 'HT').
+* The ODT generators of orders, proposals and invoices use the new trait CommonOdtGenerator:
+  - write_file() called with the id of a record that does not exist returns -1 with the error ErrorRecordNotFound, instead of generating an empty document.
+  - The output and temporary directories are read with getMultidirOutput() and getMultidirTemp() for the entity of the object, so the paths are cleaned
+    by dol_sanitizePathName(), and the temporary directory of orders and invoices is the one of the entity of the object instead of the current entity.
+  - The proposal generator loads the extrafields before the first call of the hook ODTSubstitution, instead of after it.
 
 
 ***** ChangeLog for 24.0.4 compared to 24.0.3 *****
